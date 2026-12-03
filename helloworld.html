@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100e20">
+<title>Hello Rohith</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(112,75,125,.26), transparent 48%),
+      radial-gradient(ellipse at 50% 100%, rgba(28,19,47,.95), transparent 55%),
+      linear-gradient(155deg, #080b18 0%, #171126 48%, #090d1b 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    color: #fff;
+    -webkit-font-smoothing: antialiased;
+    touch-action: manipulation;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .glow {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 20%, rgba(4,5,15,.35) 100%);
+  }
+  .message {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    pointer-events: none; padding: 24px; text-align: center;
+  }
+  .message-inner { transform: translateY(-2vh); animation: appear 2.2s cubic-bezier(.2,.8,.2,1) both; }
+  .eyebrow {
+    margin: 0 0 17px; font-size: 10px; letter-spacing: .48em;
+    text-transform: uppercase; color: rgba(255,224,237,.72); font-weight: 500;
+  }
+  h1 {
+    margin: 0; font-size: clamp(48px, 12vw, 94px); line-height: .98;
+    letter-spacing: -.075em; font-weight: 300;
+    /* Uses Apple's system display face on iPhone, with a close system fallback elsewhere. */
+    font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    text-shadow: 0 0 28px rgba(255,190,219,.28), 0 5px 40px rgba(0,0,0,.28);
+  }
+  h1 span { display: block; font-weight: 200; color: #ffe4ef; }
+  .line {
+    width: 48px; height: 1px; margin: 27px auto 0;
+    background: linear-gradient(90deg, transparent, rgba(255,218,233,.8), transparent);
+  }
+  .hint {
+    position: fixed; bottom: max(25px, env(safe-area-inset-bottom)); left: 0; right: 0;
+    text-align: center; font-size: 10px; letter-spacing: .2em;
+    color: rgba(255,231,240,.48); text-transform: uppercase; pointer-events: none;
+    animation: fade 5s 2s both;
+  }
+  .tap {
+    position: fixed; inset: 0; border: 0; background: transparent; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @keyframes appear { from { opacity: 0; transform: translateY(12px) scale(.97); filter: blur(8px); } to { opacity: 1; transform: translateY(-2vh) scale(1); filter: blur(0); } }
+  @keyframes fade { 0%, 25% { opacity: 0; } 100% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .message-inner, .hint { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="glow"></div>
+<main class="message">
+  <div class="message-inner">
+    <p class="eyebrow">a little moment of beauty</p>
+    <h1>hello <span>Rohith</span></h1>
+    <div class="line"></div>
+  </div>
+</main>
+<div class="hint">tap anywhere for more petals</div>
+<button class="tap" aria-label="Release a shower of sakura petals"></button>
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let w, h, dpr, petals = [], last = 0, burst = 0;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const colors = ['#ffdce9','#ffc4d9','#f6a9c7','#ffeaf1','#e98db3','#fff3f6'];
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const target = Math.min(155, Math.max(65, Math.floor(w * h / 6500)));
+    while (petals.length < target) petals.push(makePetal(true));
+    while (petals.length > target) petals.pop();
+  }
+  function makePetal(initial = false, x, y) {
+    const size = 4 + Math.random() * 8;
+    return {
+      x: x ?? Math.random() * w,
+      y: y ?? (initial ? Math.random() * h : -20 - Math.random() * 80),
+      size, depth: .35 + Math.random() * .9,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - .5) * .055,
+      sway: Math.random() * Math.PI * 2,
+      swaySpeed: .008 + Math.random() * .018,
+      fall: .55 + Math.random() * 1.55,
+      drift: (Math.random() - .5) * .7,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: .5 + Math.random() * .48,
+      shape: Math.random() < .18 ? 'heart' : 'petal'
+    };
+  }
+  function drawPetal(p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+    ctx.scale(p.depth, p.depth * (0.72 + Math.sin(p.sway) * .18));
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = 'rgba(255,177,211,.45)';
+    ctx.shadowBlur = p.size * 1.5;
+    ctx.beginPath();
+    // Soft, gently pointed sakura petal
+    ctx.moveTo(0, -p.size);
+    ctx.bezierCurveTo(p.size * .95, -p.size * .75, p.size * 1.15, p.size * .35, 0, p.size);
+    ctx.bezierCurveTo(-p.size * 1.15, p.size * .35, -p.size * .95, -p.size * .75, 0, -p.size);
+    ctx.fill();
+    ctx.restore();
+  }
+  function frame(time) {
+    if (!w || !h) resize();
+    const dt = Math.min(32, time - (last || time)); last = time;
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < petals.length; i++) {
+      const p = petals[i];
+      if (!reduceMotion) {
+        p.sway += p.swaySpeed * dt;
+        p.x += (p.drift + Math.sin(p.sway) * .65) * p.depth * (dt / 16);
+        p.y += p.fall * p.depth * (dt / 16);
+        p.angle += p.spin * (dt / 16);
+      }
+      drawPetal(p);
+      if (p.y > h + 30 || p.x < -40 || p.x > w + 40) petals[i] = makePetal(false, Math.random() * w, -20);
+    }
+    if (burst > 0) burst--;
+    requestAnimationFrame(frame);
+  }
+  function shower(x = w * .5, y = h * .22) {
+    for (let i = 0; i < 34; i++) {
+      const p = makePetal(false, x + (Math.random() - .5) * 170, y + (Math.random() - .5) * 90);
+      p.fall *= 1.25; p.drift += (Math.random() - .5) * 1.8;
+      petals.push(p);
+    }
+    if (petals.length > 240) petals.splice(0, petals.length - 240);
+  }
+  document.querySelector('.tap').addEventListener('click', e => {
+    shower(e.clientX || w * .5, e.clientY || h * .25);
+  });
+  window.addEventListener('resize', resize, { passive: true });
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
